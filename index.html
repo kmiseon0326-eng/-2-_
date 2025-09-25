@@ -1,0 +1,209 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pronoun Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cerebri+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cerebri Sans', sans-serif;
+            background: linear-gradient(to bottom right, #a0e4f1, #ffb6c1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .quiz-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .question {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            color: #444;
+        }
+        input[type="text"] {
+            padding: 10px;
+            font-size: 1em;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            width: 80%;
+            margin-bottom: 20px;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: #ff6f61;
+            outline: none;
+        }
+        button {
+            background: #ff6f61;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1em;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        button:hover {
+            transform: scale(1.1);
+        }
+        .feedback {
+            font-size: 1.2em;
+            margin: 20px 0;
+        }
+        .feedback.correct {
+            color: green;
+        }
+        .feedback.incorrect {
+            color: red;
+        }
+        .score {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <h1>Pronoun Quiz 🚀</h1>
+        <div class="question" id="question"></div>
+        <input type="text" id="answer" placeholder="Type your answer here">
+        <button onclick="submitAnswer()">Submit 🚀</button>
+        <button onclick="nextQuestion()" id="nextButton" style="display: none;">Next 🔄</button>
+        <div class="feedback" id="feedback"></div>
+        <div class="score" id="score" style="display: none;"></div>
+    </div>
+
+    <script>
+        const questions = [
+            { question: "My name is Lisa. _____ am a student.", answer: "I" },
+            { question: "Tom is my friend. _____ likes to play soccer.", answer: "He" },
+            { question: "The cat is sleeping. _____ is very cute.", answer: "It" },
+            { question: "My parents are kind. _____ love me very much.", answer: "They" },
+            { question: "I have a brother. I play with _____ every day.", answer: "him" },
+            { question: "This is my dog. Do you like _____?", answer: "it" },
+            { question: "Ann and I have a secret. It is _____ secret.", answer: "our" },
+            { question: "I see a bird. _____ is singing in the tree.", answer: "It" },
+            { question: "This is for my mom. I love _____ so much.", answer: "her" },
+            { question: "The children are playing. _____ look happy.", answer: "They" },
+            { question: "The dog is wagging _____ tail.", answer: "its" },
+            { question: "I am reading a book. _____ is very interesting.", answer: "It" },
+            { question: "Please give the pencil to _____. I need it.", answer: "me" },
+            { question: "Where are my shoes? I can't find _____.", answer: "them" },
+            { question: "My sister is tall. _____ has long hair.", answer: "She" },
+            { question: "The flowers are beautiful. I like _____ a lot.", answer: "them" },
+            { question: "Look at John's hat. That is _____ hat.", answer: "his" },
+            { question: "My dad is cooking dinner for _____. We are hungry.", answer: "us" },
+            { question: "This bike belongs to me. It is _____.", answer: "mine" },
+            { question: "The teacher is talking to the students. _____ are listening carefully.", answer: "They" }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+
+        function loadQuestion() {
+            document.getElementById('question').textContent = `${currentQuestion + 1}. ${questions[currentQuestion].question}`;
+            document.getElementById('answer').value = '';
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('nextButton').style.display = 'none';
+            document.getElementById('score').style.display = 'none';
+            document.getElementById('answer').focus();
+        }
+
+        function submitAnswer() {
+            const userAnswer = document.getElementById('answer').value.trim();
+            const correctAnswer = questions[currentQuestion].answer;
+            const feedback = document.getElementById('feedback');
+
+            if (userAnswer.toLowerCase() === correctAnswer.toLowerCase()) {
+                feedback.textContent = 'Correct! 😊';
+                feedback.className = 'feedback correct';
+                score++;
+            } else {
+                feedback.textContent = `Incorrect! ❌ The correct answer is "${correctAnswer}".`;
+                feedback.className = 'feedback incorrect';
+            }
+
+            document.getElementById('nextButton').style.display = 'inline-flex';
+            document.getElementById('answer').disabled = true;
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+                document.getElementById('answer').disabled = false;
+            } else {
+                document.getElementById('question').style.display = 'none';
+                document.getElementById('answer').style.display = 'none';
+                document.getElementById('nextButton').style.display = 'none';
+                document.getElementById('feedback').style.display = 'none';
+                document.getElementById('score').style.display = 'block';
+                document.getElementById('score').textContent = `You got ${score} out of ${questions.length} questions right! 🎉`;
+            }
+        }
+
+        // Load the first question
+        loadQuestion();
+    </script>
+</body>
+</html>
